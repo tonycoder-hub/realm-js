@@ -16,9 +16,13 @@
 //
 ////////////////////////////////////////////////////////////////////////////
 
-import { expect } from "chai";
+import assert from "node:assert/strict";
 
-import { HARMONY_ENOENT, isMissingPathError, runHarmonyDelete } from "../../binding/harmony/realm/src/main/ets/deleteFailure";
+import {
+  HARMONY_ENOENT,
+  isMissingPathError,
+  runHarmonyDelete,
+} from "../../binding/harmony/realm/src/main/ets/deleteFailure";
 
 function deleteError(code: unknown, message: string): Error {
   return Object.assign(new Error(message), { code });
@@ -27,50 +31,54 @@ function deleteError(code: unknown, message: string): Error {
 describe("Harmony deleteFile failure path", () => {
   it("rethrows non-missing delete failures so JS try/catch can observe them", () => {
     const err = deleteError(13900001, "Operation not permitted");
-    expect(() =>
-      runHarmonyDelete("removeFile", () => {
-        throw err;
-      }),
-    ).to.throw(err);
+    assert.throws(
+      () =>
+        runHarmonyDelete("removeFile", () => {
+          throw err;
+        }),
+      (caught: unknown) => caught === err,
+    );
   });
 
   it("rethrows removeDirectory failures other than missing path", () => {
     const err = deleteError(13900020, "Invalid argument");
-    expect(() =>
-      runHarmonyDelete("removeDirectory", () => {
-        throw err;
-      }),
-    ).to.throw(err);
+    assert.throws(
+      () =>
+        runHarmonyDelete("removeDirectory", () => {
+          throw err;
+        }),
+      (caught: unknown) => caught === err,
+    );
   });
 
   it("does not throw when the path is already missing (deleteFile sidecars)", () => {
-    expect(() =>
+    assert.doesNotThrow(() =>
       runHarmonyDelete("removeFile", () => {
         throw deleteError(HARMONY_ENOENT, "No such file or directory");
       }),
-    ).to.not.throw();
-    expect(() =>
+    );
+    assert.doesNotThrow(() =>
       runHarmonyDelete("removeDirectory", () => {
         throw deleteError("ENOENT", "ENOENT");
       }),
-    ).to.not.throw();
+    );
   });
 
   it("leaves the success path unchanged", () => {
     let ran = false;
-    expect(() =>
+    assert.doesNotThrow(() =>
       runHarmonyDelete("removeFile", () => {
         ran = true;
       }),
-    ).to.not.throw();
-    expect(ran).to.equal(true);
+    );
+    assert.equal(ran, true);
   });
 
   it("classifies Harmony and Node missing-path codes", () => {
-    expect(isMissingPathError({ code: HARMONY_ENOENT })).to.equal(true);
-    expect(isMissingPathError({ code: "13900002" })).to.equal(true);
-    expect(isMissingPathError({ code: "ENOENT" })).to.equal(true);
-    expect(isMissingPathError({ code: 13900001 })).to.equal(false);
-    expect(isMissingPathError(new Error("fail"))).to.equal(false);
+    assert.equal(isMissingPathError({ code: HARMONY_ENOENT }), true);
+    assert.equal(isMissingPathError({ code: "13900002" }), true);
+    assert.equal(isMissingPathError({ code: "ENOENT" }), true);
+    assert.equal(isMissingPathError({ code: 13900001 }), false);
+    assert.equal(isMissingPathError(new Error("fail")), false);
   });
 });
