@@ -3,6 +3,7 @@ import { AnyThreadTurboModule, AnyThreadTurboModuleContext } from '@rnoh/react-n
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { resourceManager } from '@kit.LocalizationKit'
 import { BusinessError } from '@kit.BasicServicesKit';
+import { runHarmonyDelete } from './deleteFailure';
 
 export class RNRealmModule extends AnyThreadTurboModule {
   static NAME = "RNRealm" as const;
@@ -19,19 +20,15 @@ export class RNRealmModule extends AnyThreadTurboModule {
   }
 
   removeFile(path: string): void {
-    try {
+    runHarmonyDelete('removeFile', () => {
       fs.unlinkSync(path);
-    } catch (e) {
-      console.error('realm RNRealmModule removeFile err:', e);
-    }
+    });
   }
 
   removeDirectory(path: string): void {
-    try {
+    runHarmonyDelete('removeDirectory', () => {
       fs.rmdirSync(path);
-    } catch (e) {
-      console.error('realm RNRealmModule removeDirectory err:', e);
-    }
+    });
   }
 
   copyBundledRealmFiles(): void {
